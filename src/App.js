@@ -131,14 +131,19 @@ export default function App() {
   // ── Firebase listeners ──────────────────────────────────────
   useEffect(() => {
     const usersRef = ref(db, "users");
-    const unsubUsers = onValue(usersRef, snap => {
+    let firstLoad = true;
+    const unsubUsers = onValue(usersRef, async snap => {
       const data = snap.val() || {};
       if (Object.keys(data).length === 0) {
-        set(ref(db, "users"), DEFAULT_USERS);
+        await set(ref(db, "users"), DEFAULT_USERS);
         setUsers(DEFAULT_USERS);
       } else {
         setUsers(data);
       }
+      if (firstLoad) { firstLoad = false; setLoading(false); }
+    }, (error) => {
+      console.error("Firebase error:", error);
+      setLoading(false);
     });
     const delivRef = ref(db, "deliveries");
     const unsubDeliv = onValue(delivRef, snap => setDeliveries(snap.val() || {}));
@@ -152,7 +157,6 @@ export default function App() {
     const unsubSettings = onValue(settingsRef, snap => {
       if (snap.val()) setSettings(s => ({ ...s, ...snap.val() }));
     });
-    setLoading(false);
     return () => { unsubUsers(); unsubDeliv(); unsubLogs(); unsubSettings(); };
   }, []);
 
